@@ -5,10 +5,10 @@
   "tsx": true,
   "tailwind": {
     "css": "src/index.css",
-    "baseColor": "stone",
+    "baseColor": "neutral",
     "cssVariables": true,
-    "prefix": "tw-",
-    "config": "tailwind.config.js"
+    "prefix": "",
+    "config": ""
   },
   "iconLibrary": "lucide",
   "aliases": {
