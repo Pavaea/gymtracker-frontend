@@ -7,6 +7,7 @@ export type WorkoutSet = {
   reps: number;
   rir: number | null;
   warmup: boolean;
+  loggedAt: string | null;
 };
 
 export type PerformedExercise = {
@@ -34,6 +35,11 @@ export type Exercise = {
   movementPattern: string | null;
   primaryMuscles: string[];
   secondaryMuscles: string[];
+};
+
+export type RestTime = {
+  exerciseId: string;
+  restSeconds: number;
 };
 
 export type PersonalRecord = {

@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Timer } from "lucide-react";
 import ErrorMessage from "@/components/error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type PerformedExercise, type Session, type WorkoutSet } from "@/lib/api";
 import { formatWeight } from "@/lib/format";
-import { formatRest, getRestSeconds, REST_OPTIONS, saveRestSeconds } from "@/lib/rest-times";
+import { formatClock, formatRest, REST_OPTIONS } from "@/lib/rest-times";
 import { cn } from "@/lib/utils";
 
 type Props = {
   sessionId: string;
   exercise: PerformedExercise;
   previous?: WorkoutSet[];
+  restSeconds: number;
+  onRestChange: (seconds: number) => void;
   onChange: (session: Session) => void;
   onSetLogged: (restSeconds: number) => void;
 };
@@ -41,10 +43,9 @@ const grid = "grid grid-cols-[36px_1fr_64px_52px_48px_44px] items-center gap-1.5
 const cellInput =
   "h-11 px-1 text-center font-mono tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 
-export default function ExerciseCard({ sessionId, exercise, previous, onChange, onSetLogged }: Props) {
+export default function ExerciseCard({ sessionId, exercise, previous, restSeconds, onRestChange, onChange, onSetLogged }: Props) {
   const saved = exercise.sets;
   const [drafts, setDrafts] = useState(() => initialDrafts(saved, previous));
-  const [restSeconds, setRestSeconds] = useState(() => getRestSeconds(exercise.exerciseId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,11 +107,6 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
     setDrafts((ds) => [...ds, draftFrom(ds.at(-1) ?? saved.at(-1))]);
   }
 
-  function changeRest(seconds: number) {
-    setRestSeconds(seconds);
-    saveRestSeconds(exercise.exerciseId, seconds);
-  }
-
   let working = 0;
 
   return (
@@ -132,6 +128,7 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
         const prev = previous?.[i];
         const warmup = set ? set.warmup : draft.warmup;
         const label = warmup ? "W" : String(++working);
+        const rested = restBetween(set, saved[i + 1]);
         return (
           <div key={set ? set.id : `draft-${draft.key}`}>
             <div className={cn(grid, "mt-1 rounded-control py-0.5", set && "bg-surface-2", warmup && "text-fg-secondary")}>
@@ -209,7 +206,11 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
                 </>
               )}
             </div>
-            <RestDivider seconds={restSeconds} onChange={changeRest} label={`Rest time for ${exercise.exerciseName}`} />
+            {rested !== null ? (
+              <ActualRest seconds={rested} />
+            ) : (
+              <RestDivider seconds={restSeconds} onChange={onRestChange} label={`Rest time for ${exercise.exerciseName}`} />
+            )}
           </div>
         );
       })}
@@ -233,6 +234,25 @@ function SetLabel({ label, warmup }: { label: string; warmup: boolean }) {
     <span className="ml-1 rounded-full bg-surface-3 px-2 text-xs font-medium text-fg-secondary">W</span>
   ) : (
     <span className="pl-2 font-mono text-fg-secondary tabular-nums">{label}</span>
+  );
+}
+
+function restBetween(set?: WorkoutSet, next?: WorkoutSet) {
+  if (!set?.loggedAt || !next?.loggedAt) return null;
+  return Math.max(0, Math.round((Date.parse(next.loggedAt) - Date.parse(set.loggedAt)) / 1000));
+}
+
+function ActualRest({ seconds }: { seconds: number }) {
+  return (
+    <div className="flex h-8 items-center gap-2">
+      <span className="h-px flex-1 bg-border" />
+      <span className="flex items-center gap-1 px-3 font-mono text-xs text-fg-secondary tabular-nums">
+        <Timer className="size-3.5" strokeWidth={1.75} aria-hidden />
+        <span className="sr-only">Rested </span>
+        {formatClock(seconds)}
+      </span>
+      <span className="h-px flex-1 bg-border" />
+    </div>
   );
 }
 

@@ -7,7 +7,8 @@ import ErrorMessage from "@/components/error-message";
 import ExerciseCard from "@/components/exercise-card";
 import RestTimer from "@/components/rest-timer";
 import { Button } from "@/components/ui/button";
-import { api, ApiError, type Session, type WorkoutSet } from "@/lib/api";
+import { api, ApiError, type RestTime, type Session, type WorkoutSet } from "@/lib/api";
+import { DEFAULT_REST_SECONDS } from "@/lib/rest-times";
 import { cn } from "@/lib/utils";
 
 type Rest = { endsAt: number; total: number };
@@ -19,6 +20,7 @@ export default function WorkoutPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
+  const [restTimes, setRestTimes] = useState<Record<string, number>>({});
 
   const previousSets = useMemo(() => {
     const byExercise = new Map<string, WorkoutSet[]>();
@@ -47,7 +49,11 @@ export default function WorkoutPage() {
     setLoading(true);
     setError(null);
     try {
-      const sessions = await api<Session[]>("/api/sessions");
+      const [sessions, rests] = await Promise.all([
+        api<Session[]>("/api/sessions"),
+        api<RestTime[]>("/api/rest-times").catch(() => []),
+      ]);
+      setRestTimes(Object.fromEntries(rests.map((r) => [r.exerciseId, r.restSeconds])));
       setSession(sessions.find((s) => s.endTime === null) ?? null);
       setFinished(sessions.filter((s) => s.endTime !== null));
     } catch {
@@ -60,6 +66,20 @@ export default function WorkoutPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function changeRest(exerciseId: string, seconds: number) {
+    const before = restTimes;
+    setRestTimes({ ...before, [exerciseId]: seconds });
+    try {
+      await api<RestTime>(`/api/rest-times/${exerciseId}`, {
+        method: "PUT",
+        body: JSON.stringify({ restSeconds: seconds }),
+      });
+    } catch {
+      setRestTimes(before);
+      setError("Couldn't save the rest time.");
+    }
+  }
 
   async function run(action: () => Promise<void>, failure: string) {
     setBusy(true);
@@ -118,6 +138,8 @@ export default function WorkoutPage() {
                 sessionId={session.id}
                 exercise={exercise}
                 previous={previousSets.get(exercise.exerciseId)}
+                restSeconds={restTimes[exercise.exerciseId] ?? DEFAULT_REST_SECONDS}
+                onRestChange={(seconds) => changeRest(exercise.exerciseId, seconds)}
                 onChange={setSession}
                 onSetLogged={startRest}
               />
