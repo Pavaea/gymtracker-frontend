@@ -8,8 +8,6 @@ import { Button } from "@/components/ui/button";
 import { api, ApiError, type Session } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const REST_SECONDS = 180;
-
 type Rest = { endsAt: number; total: number };
 
 export default function WorkoutPage() {
@@ -19,7 +17,9 @@ export default function WorkoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
 
-  const startRest = () => setRest({ endsAt: Date.now() + REST_SECONDS * 1000, total: REST_SECONDS });
+  function startRest(seconds: number) {
+    setRest(seconds > 0 ? { endsAt: Date.now() + seconds * 1000, total: seconds } : null);
+  }
   const endRest = useCallback(() => setRest(null), []);
 
   function adjustRest(seconds: number) {

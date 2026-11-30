@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { Timer, Trash2 } from "lucide-react";
 import ErrorMessage from "@/components/error-message";
 import SetTable from "@/components/set-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type PerformedExercise, type Session } from "@/lib/api";
+import { formatRest, getRestSeconds, REST_OPTIONS, saveRestSeconds } from "@/lib/rest-times";
 
 type Props = {
   sessionId: string;
   exercise: PerformedExercise;
   onChange: (session: Session) => void;
-  onSetLogged: () => void;
+  onSetLogged: (restSeconds: number) => void;
 };
 
 const numberInput = "h-11 px-2 text-center font-mono text-lg tabular-nums placeholder:font-sans placeholder:text-sm";
@@ -20,6 +21,7 @@ export default function ExerciseCard({ sessionId, exercise, onChange, onSetLogge
   const [weight, setWeight] = useState(last ? String(last.weight) : "");
   const [reps, setReps] = useState(last ? String(last.reps) : "");
   const [rir, setRir] = useState(last?.rir != null ? String(last.rir) : "");
+  const [restSeconds, setRestSeconds] = useState(() => getRestSeconds(exercise.exerciseId));
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export default function ExerciseCard({ sessionId, exercise, onChange, onSetLogge
         }),
       "Couldn't save the set.",
     );
-    if (saved) onSetLogged();
+    if (saved) onSetLogged(restSeconds);
   }
 
   function deleteSet(setId: string) {
@@ -64,7 +66,29 @@ export default function ExerciseCard({ sessionId, exercise, onChange, onSetLogge
 
   return (
     <section className="rounded-card border border-border bg-surface-1 p-4 lg:p-6">
-      <h2 className="text-lg font-semibold">{exercise.exerciseName}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{exercise.exerciseName}</h2>
+        <label className="relative flex h-11 items-center gap-1 rounded-control px-2 text-sm text-fg-secondary transition-colors duration-150 ease-out focus-within:ring-2 focus-within:ring-gold hover:bg-surface-2">
+          <Timer className="size-5" strokeWidth={1.75} />
+          <span className="font-mono tabular-nums">{formatRest(restSeconds)}</span>
+          <select
+            aria-label={`Rest time for ${exercise.exerciseName}`}
+            value={restSeconds}
+            onChange={(e) => {
+              const seconds = Number(e.target.value);
+              setRestSeconds(seconds);
+              saveRestSeconds(exercise.exerciseId, seconds);
+            }}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          >
+            {REST_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s === 0 ? "No rest timer" : `${formatRest(s)} rest`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       {exercise.sets.length > 0 && (
         <SetTable
