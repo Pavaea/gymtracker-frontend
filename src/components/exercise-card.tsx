@@ -10,11 +10,12 @@ type Props = {
   sessionId: string;
   exercise: PerformedExercise;
   onChange: (session: Session) => void;
+  onSetLogged: () => void;
 };
 
 const numberInput = "h-11 px-2 text-center font-mono text-lg tabular-nums placeholder:font-sans placeholder:text-sm";
 
-export default function ExerciseCard({ sessionId, exercise, onChange }: Props) {
+export default function ExerciseCard({ sessionId, exercise, onChange, onSetLogged }: Props) {
   const last = exercise.sets.at(-1);
   const [weight, setWeight] = useState(last ? String(last.weight) : "");
   const [reps, setReps] = useState(last ? String(last.reps) : "");
@@ -30,16 +31,18 @@ export default function ExerciseCard({ sessionId, exercise, onChange }: Props) {
     setError(null);
     try {
       onChange(await request());
+      return true;
     } catch {
       setError(failure);
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  function addSet(e: FormEvent) {
+  async function addSet(e: FormEvent) {
     e.preventDefault();
-    send(
+    const saved = await send(
       () =>
         api<Session>(setsPath, {
           method: "POST",
@@ -51,6 +54,7 @@ export default function ExerciseCard({ sessionId, exercise, onChange }: Props) {
         }),
       "Couldn't save the set.",
     );
+    if (saved) onSetLogged();
   }
 
   function deleteSet(setId: string) {
