@@ -90,7 +90,7 @@ sequenceDiagram
   WS-->>C: session
   C->>St: getPersonalRecordSetIds(user)
   St->>DB: load sessions, oldest first
-  Note over St: skip warm-up sets<br/>e1RM = weight × (1 + (reps + RIR) / 30)<br/>no estimate above 10 effective reps<br/>PR if it beats the best of earlier sessions
+  Note over St: skip warm-up sets<br/>e1RM = weight × (1 + (reps + RIR) / 30)<br/>a single rep to failure counts as its weight<br/>no estimate above 10 effective reps<br/>PR if it beats every earlier set of the exercise<br/>never in the first session with that exercise
   St-->>C: PR set ids
   C-->>UI: 201, session with personalRecord per set
 ```
