@@ -15,7 +15,39 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (getToken()) return <Navigate to="/workout" replace />;
+  const [signedIn] = useState(() => getToken() !== null);
+
+  if (signedIn) return <Navigate to="/workout" replace />;
+
+  async function tryDemo() {
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/demo`, { method: "POST" });
+
+      if (res.status === 429) {
+        setError("You've started two demos this hour. Try again later.");
+        return;
+      }
+      if (res.status === 503) {
+        setError("All demo slots are in use. Try again in a while.");
+        return;
+      }
+      if (!res.ok) {
+        setError(`Couldn't start the demo (${res.status}).`);
+        return;
+      }
+
+      const { token } = (await res.json()) as { token: string };
+      saveToken(token);
+      navigate("/progress", { replace: true });
+    } catch {
+      setError("Can't reach the server.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,6 +125,10 @@ export default function LoginPage() {
 
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}
+        </Button>
+
+        <Button type="button" variant="secondary" className="w-full" disabled={loading} onClick={tryDemo}>
+          Try the demo
         </Button>
 
         <WakeHint waiting={loading} />
