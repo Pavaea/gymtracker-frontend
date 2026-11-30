@@ -36,6 +36,11 @@ export type Exercise = {
   secondaryMuscles: string[];
 };
 
+export type RestTime = {
+  exerciseId: string;
+  restSeconds: number;
+};
+
 export type PersonalRecord = {
   exerciseId: string;
   exerciseName: string;

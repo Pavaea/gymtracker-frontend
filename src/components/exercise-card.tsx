@@ -5,13 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type PerformedExercise, type Session, type WorkoutSet } from "@/lib/api";
 import { formatWeight } from "@/lib/format";
-import { formatRest, getRestSeconds, REST_OPTIONS, saveRestSeconds } from "@/lib/rest-times";
+import { formatRest, REST_OPTIONS } from "@/lib/rest-times";
 import { cn } from "@/lib/utils";
 
 type Props = {
   sessionId: string;
   exercise: PerformedExercise;
   previous?: WorkoutSet[];
+  restSeconds: number;
+  onRestChange: (seconds: number) => void;
   onChange: (session: Session) => void;
   onSetLogged: (restSeconds: number) => void;
 };
@@ -41,10 +43,9 @@ const grid = "grid grid-cols-[36px_1fr_64px_52px_48px_44px] items-center gap-1.5
 const cellInput =
   "h-11 px-1 text-center font-mono tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 
-export default function ExerciseCard({ sessionId, exercise, previous, onChange, onSetLogged }: Props) {
+export default function ExerciseCard({ sessionId, exercise, previous, restSeconds, onRestChange, onChange, onSetLogged }: Props) {
   const saved = exercise.sets;
   const [drafts, setDrafts] = useState(() => initialDrafts(saved, previous));
-  const [restSeconds, setRestSeconds] = useState(() => getRestSeconds(exercise.exerciseId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,11 +105,6 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
 
   function addRow() {
     setDrafts((ds) => [...ds, draftFrom(ds.at(-1) ?? saved.at(-1))]);
-  }
-
-  function changeRest(seconds: number) {
-    setRestSeconds(seconds);
-    saveRestSeconds(exercise.exerciseId, seconds);
   }
 
   let working = 0;
@@ -209,7 +205,7 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
                 </>
               )}
             </div>
-            <RestDivider seconds={restSeconds} onChange={changeRest} label={`Rest time for ${exercise.exerciseName}`} />
+            <RestDivider seconds={restSeconds} onChange={onRestChange} label={`Rest time for ${exercise.exerciseName}`} />
           </div>
         );
       })}
