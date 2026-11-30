@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import AddExercise from "@/components/add-exercise";
 import ElapsedTime from "@/components/elapsed-time";
 import ErrorMessage from "@/components/error-message";
 import ExerciseCard from "@/components/exercise-card";
 import RestTimer from "@/components/rest-timer";
 import { Button } from "@/components/ui/button";
-import { api, ApiError, type Session } from "@/lib/api";
+import { api, ApiError, type Session, type WorkoutSet } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Rest = { endsAt: number; total: number };
 
 export default function WorkoutPage() {
   const [session, setSession] = useState<Session | null>(null);
+  const [finished, setFinished] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
+
+  const previousSets = useMemo(() => {
+    const byExercise = new Map<string, WorkoutSet[]>();
+    for (const s of finished) {
+      for (const e of s.exercises) {
+        if (!byExercise.has(e.exerciseId) && e.sets.length > 0) byExercise.set(e.exerciseId, e.sets);
+      }
+    }
+    return byExercise;
+  }, [finished]);
 
   function startRest(seconds: number) {
     setRest(seconds > 0 ? { endsAt: Date.now() + seconds * 1000, total: seconds } : null);
@@ -36,6 +47,7 @@ export default function WorkoutPage() {
     try {
       const sessions = await api<Session[]>("/api/sessions");
       setSession(sessions.find((s) => s.endTime === null) ?? null);
+      setFinished(sessions.filter((s) => s.endTime !== null));
     } catch {
       setError("Couldn't load your workout.");
     } finally {
@@ -71,7 +83,8 @@ export default function WorkoutPage() {
   const finish = () =>
     run(async () => {
       if (!session) return;
-      await api<Session>(`/api/sessions/${session.id}/close`, { method: "POST" });
+      const closed = await api<Session>(`/api/sessions/${session.id}/close`, { method: "POST" });
+      setFinished((f) => [closed, ...f]);
       setSession(null);
       setRest(null);
     }, "Couldn't finish the workout.");
@@ -95,6 +108,7 @@ export default function WorkoutPage() {
                 key={exercise.id}
                 sessionId={session.id}
                 exercise={exercise}
+                previous={previousSets.get(exercise.exerciseId)}
                 onChange={setSession}
                 onSetLogged={startRest}
               />
