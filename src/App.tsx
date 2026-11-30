@@ -14,7 +14,7 @@ const ProgressPage = lazy(() => import("@/pages/ProgressPage"));
 
 function App() {
   return (
-      <BrowserRouter basename="/gymtracker-frontend">
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignUpPage />} />
