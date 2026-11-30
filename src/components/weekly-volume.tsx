@@ -23,7 +23,7 @@ export default function WeeklyVolume({ weeks, selected, onSelect }: Props) {
             {formatWeight(week.totalVolume)}
           </span>{" "}
           <span className="text-sm text-fg-secondary">
-            kg in {week.workSets} working sets, week of {formatDay(week.weekStart)}
+            kg in {week.workSets} working {week.workSets === 1 ? "set" : "sets"}, week of {formatDay(week.weekStart)}
           </span>
         </p>
       )}
@@ -61,7 +61,7 @@ export default function WeeklyVolume({ weeks, selected, onSelect }: Props) {
                       <span className="text-fg-secondary">kg</span>
                     </p>
                     <p className="text-fg-secondary">
-                      <span className="font-mono tabular-nums">{w.workSets}</span> working sets
+                      <span className="font-mono tabular-nums">{w.workSets}</span> working {w.workSets === 1 ? "set" : "sets"}
                     </p>
                   </div>
                 );
