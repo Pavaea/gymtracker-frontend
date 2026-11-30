@@ -6,6 +6,7 @@ export type WorkoutSet = {
   weight: number;
   reps: number;
   rir: number | null;
+  warmup: boolean;
 };
 
 export type PerformedExercise = {
