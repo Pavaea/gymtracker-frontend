@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "@/components/app-layout";
 import RequireAuth from "@/components/require-auth";
@@ -7,6 +8,8 @@ import PlateCalculatorPage from "@/pages/PlateCalculatorPage";
 import ProfilePage from "@/pages/ProfilePage";
 import SessionDetailPage from "@/pages/SessionDetailPage";
 import WorkoutPage from "@/pages/WorkoutPage";
+
+const ProgressPage = lazy(() => import("@/pages/ProgressPage"));
 
 function App() {
   return (
@@ -18,6 +21,11 @@ function App() {
                         <Route path="/workout" element={<WorkoutPage />} />
                         <Route path="/history" element={<HistoryPage />} />
                         <Route path="/history/:id" element={<SessionDetailPage />} />
+                        <Route path="/progress" element={
+                            <Suspense>
+                                <ProgressPage />
+                            </Suspense>
+                        } />
                         <Route path="/profile" element={<ProfilePage />} />
                         <Route path="/plates" element={<PlateCalculatorPage />} />
                     </Route>

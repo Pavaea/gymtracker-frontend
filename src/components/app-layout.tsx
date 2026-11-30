@@ -1,10 +1,11 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { Dumbbell, History, User, type LucideIcon } from "lucide-react";
+import { ChartLine, Dumbbell, History, User, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/workout", label: "Workout", icon: Dumbbell },
   { to: "/history", label: "History", icon: History },
+  { to: "/progress", label: "Progress", icon: ChartLine },
   { to: "/profile", label: "Profile", icon: User },
 ];
 

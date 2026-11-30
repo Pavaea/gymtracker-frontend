@@ -16,16 +16,19 @@ type Props = {
   onSetLogged: (restSeconds: number) => void;
 };
 
-type Draft = { key: number; weight: string; reps: string; rir: string };
+type Draft = { key: number; weight: string; reps: string; rir: string; warmup: boolean };
 
 let nextKey = 0;
 
-function draftFrom(values?: { weight: number | string; reps: number | string; rir: number | string | null }): Draft {
+type DraftValues = { weight: number | string; reps: number | string; rir: number | string | null; warmup: boolean };
+
+function draftFrom(values?: DraftValues): Draft {
   return {
     key: nextKey++,
     weight: values ? String(values.weight) : "",
     reps: values ? String(values.reps) : "",
     rir: values?.rir != null ? String(values.rir) : "",
+    warmup: values?.warmup ?? false,
   };
 }
 
@@ -34,7 +37,7 @@ function initialDrafts(saved: WorkoutSet[], previous: WorkoutSet[] = []) {
   return previous.slice(saved.length).map(draftFrom);
 }
 
-const grid = "grid grid-cols-[28px_1fr_64px_52px_48px_44px] items-center gap-1.5";
+const grid = "grid grid-cols-[36px_1fr_64px_52px_48px_44px] items-center gap-1.5";
 const cellInput =
   "h-11 px-1 text-center font-mono tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 
@@ -76,7 +79,12 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
       () =>
         api<Session>(setsPath, {
           method: "POST",
-          body: JSON.stringify({ weight, reps, rir: draft.rir === "" ? null : Number(draft.rir) }),
+          body: JSON.stringify({
+            weight,
+            reps,
+            rir: draft.rir === "" ? null : Number(draft.rir),
+            warmup: draft.warmup,
+          }),
         }),
       "Couldn't save the set.",
     );
@@ -90,6 +98,10 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
     if (ok) setDrafts((ds) => [draftFrom(set), ...ds]);
   }
 
+  function toggleWarmup(key: number) {
+    setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, warmup: !d.warmup } : d)));
+  }
+
   function addRow() {
     setDrafts((ds) => [...ds, draftFrom(ds.at(-1) ?? saved.at(-1))]);
   }
@@ -98,6 +110,8 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
     setRestSeconds(seconds);
     saveRestSeconds(exercise.exerciseId, seconds);
   }
+
+  let working = 0;
 
   return (
     <section className="rounded-card border border-border bg-surface-1 p-4 lg:p-6">
@@ -116,10 +130,23 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
         const set = saved[i];
         const draft = drafts[i - saved.length];
         const prev = previous?.[i];
+        const warmup = set ? set.warmup : draft.warmup;
+        const label = warmup ? "W" : String(++working);
         return (
           <div key={set ? set.id : `draft-${draft.key}`}>
-            <div className={cn(grid, "mt-1 rounded-control py-0.5", set && "bg-surface-2")}>
-              <span className="pl-1 font-mono text-fg-secondary tabular-nums">{i + 1}</span>
+            <div className={cn(grid, "mt-1 rounded-control py-0.5", set && "bg-surface-2", warmup && "text-fg-secondary")}>
+              {set ? (
+                <SetLabel label={label} warmup={warmup} />
+              ) : (
+                <button
+                  type="button"
+                  aria-label={warmup ? `Make set ${i + 1} a working set` : `Make set ${i + 1} a warm-up set`}
+                  onClick={() => toggleWarmup(draft.key)}
+                  className="flex h-11 items-center rounded-control outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  <SetLabel label={label} warmup={warmup} />
+                </button>
+              )}
               <span className="truncate font-mono text-xs text-fg-muted tabular-nums lg:text-sm">
                 {prev ? `${formatWeight(prev.weight)}×${prev.reps}` : "–"}
               </span>
@@ -198,6 +225,14 @@ export default function ExerciseCard({ sessionId, exercise, previous, onChange, 
         </div>
       )}
     </section>
+  );
+}
+
+function SetLabel({ label, warmup }: { label: string; warmup: boolean }) {
+  return warmup ? (
+    <span className="ml-1 rounded-full bg-surface-3 px-2 text-xs font-medium text-fg-secondary">W</span>
+  ) : (
+    <span className="pl-2 font-mono text-fg-secondary tabular-nums">{label}</span>
   );
 }
 

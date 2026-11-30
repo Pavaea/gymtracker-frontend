@@ -8,6 +8,7 @@ type Props = {
 };
 
 export default function SetTable({ sets, action }: Props) {
+  let working = 0;
   return (
     <table className="mt-3 w-full text-left">
       <thead className="text-xs text-fg-muted">
@@ -21,8 +22,8 @@ export default function SetTable({ sets, action }: Props) {
       </thead>
       <tbody className="font-mono tabular-nums">
         {sets.map((set) => (
-          <tr key={set.id} className="h-11">
-            <td className="text-fg-secondary">{set.setNumber}</td>
+          <tr key={set.id} className={set.warmup ? "h-11 text-fg-secondary" : "h-11"}>
+            <td className="text-fg-secondary">{set.warmup ? "W" : ++working}</td>
             <td>{formatWeight(set.weight)}</td>
             <td>{set.reps}</td>
             <td>{set.rir ?? "–"}</td>
