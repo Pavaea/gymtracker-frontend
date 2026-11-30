@@ -5,9 +5,10 @@ lifts. It is the client for
 [gymtracker-backend](https://github.com/Pavaea/gymtracker-backend), a Spring
 Boot REST API.
 
-Live: https://pavaea.github.io/gymtracker-frontend/ (create an account on the
-sign-up page). The API runs on Render's free plan and sleeps when idle, so the
-first request can take one to two minutes.
+Live: https://pavaea.github.io/gymtracker-frontend/. Click "Try the demo" on
+the login page to look around with six weeks of sample training, or create an
+account. The API runs on Render's free plan and sleeps when idle, so the first
+request can take one to two minutes.
 
 <p align="center">
   <img src="docs/screenshots/workout.png" width="260" alt="Logging sets with the rest timer running">
@@ -33,6 +34,10 @@ first request can take one to two minutes.
 - History of finished workouts with full set details.
 - Plate calculator for a target weight and bar.
 - Phone layout with a bottom tab bar, desktop layout with a sidebar.
+- Demo mode: "Try the demo" creates a private throwaway account with six weeks
+  of training (`POST /demo`), so visitors don't share or overwrite each
+  other's data. The backend allows 5 demo accounts at a time and 2 per IP per
+  hour, and deletes each one after 2 hours.
 
 ## Stack
 
