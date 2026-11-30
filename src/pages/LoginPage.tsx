@@ -5,6 +5,7 @@ import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import WakeHint from "@/components/wake-hint";
 import { getToken, saveToken } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -93,6 +94,8 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}
         </Button>
+
+        <WakeHint waiting={loading} />
 
         <p className="text-center text-sm text-fg-secondary">
           No account yet?{" "}
