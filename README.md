@@ -56,6 +56,40 @@ src/
 All API calls go through `src/lib/api.ts`, which adds the token and sends the
 user back to the login page when the token is rejected.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  user([Browser]) --> spa["React SPA<br/>GitHub Pages"]
+  spa -- "REST, JWT as Bearer token" --> api["Spring Boot API<br/>Render"]
+  api -- "JPA" --> db[("PostgreSQL<br/>Neon")]
+  flyway["Flyway migrations<br/>at startup"] -.-> db
+```
+
+The API is stateless. `/login` returns a signed JWT, every request sends it
+back, and the server checks the signature instead of keeping a session.
+
+Logging a set and flagging a PR:
+
+```mermaid
+sequenceDiagram
+  participant UI as React SPA
+  participant C as WorkoutSessionController
+  participant WS as WorkoutSessionService
+  participant St as StatsService
+  participant DB as PostgreSQL
+
+  UI->>C: POST /api/sessions/{id}/exercises/{peId}/sets
+  C->>WS: addSet(weight, reps, rir, warmup)
+  WS->>DB: save set
+  WS-->>C: session
+  C->>St: getPersonalRecordSetIds(user)
+  St->>DB: load sessions, oldest first
+  Note over St: skip warm-up sets<br/>e1RM = weight × (1 + (reps + RIR) / 30)<br/>no estimate above 10 effective reps<br/>PR if it beats the best of earlier sessions
+  St-->>C: PR set ids
+  C-->>UI: 201, session with personalRecord per set
+```
+
 ## Run it
 
 ### Everything with Docker
@@ -91,6 +125,7 @@ The app opens at http://localhost:5173/gymtracker-frontend/.
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Type check and production build into `dist/` |
 | `npm run lint` | ESLint |
+| `npm test` | Vitest (`npm test -- --run` runs once) |
 | `npm run preview` | Serve the production build |
 
 `VITE_API_BASE_URL` must be set when building for production, because Vite
@@ -107,7 +142,6 @@ puts it into the bundle.
 
 ## Known limitations
 
-- No automated tests or CI checks yet.
 - Sets that are not checked off yet live only in the browser until they are
   saved.
 - Units are kg only.
