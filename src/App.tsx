@@ -6,6 +6,7 @@ import HistoryPage from "@/pages/HistoryPage";
 import LoginPage from "@/pages/LoginPage";
 import PlateCalculatorPage from "@/pages/PlateCalculatorPage";
 import ProfilePage from "@/pages/ProfilePage";
+import SignUpPage from "@/pages/SignUpPage";
 import SessionDetailPage from "@/pages/SessionDetailPage";
 import WorkoutPage from "@/pages/WorkoutPage";
 
@@ -16,6 +17,7 @@ function App() {
       <BrowserRouter basename="/gymtracker-frontend">
           <Routes>
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignUpPage />} />
                 <Route element={<RequireAuth />}>
                     <Route element={<AppLayout />}>
                         <Route path="/workout" element={<WorkoutPage />} />
