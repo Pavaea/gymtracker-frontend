@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Plus, Timer } from "lucide-react";
+import { Check, Minus, Plus, Timer } from "lucide-react";
 import ErrorMessage from "@/components/error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,14 @@ type Props = {
   onRestChange: (seconds: number) => void;
   onChange: (session: Session) => void;
   onSetLogged: (restSeconds: number) => void;
+};
+
+type Field = "weight" | "reps" | "rir";
+
+const STEPPERS: Record<Field, { label: string; step: number; min: number; max?: number }> = {
+  weight: { label: "Weight", step: 2.5, min: 0 },
+  reps: { label: "Reps", step: 1, min: 1 },
+  rir: { label: "RIR", step: 1, min: 0, max: 10 },
 };
 
 type Draft = { key: number; weight: string; reps: string; rir: string; warmup: boolean };
@@ -46,6 +54,7 @@ const cellInput =
 export default function ExerciseCard({ sessionId, exercise, previous, restSeconds, onRestChange, onChange, onSetLogged }: Props) {
   const saved = exercise.sets;
   const [drafts, setDrafts] = useState(() => initialDrafts(saved, previous));
+  const [focused, setFocused] = useState<{ key: number; field: Field } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,8 +74,15 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
     }
   }
 
-  function updateDraft(key: number, field: "weight" | "reps" | "rir", value: string) {
+  function updateDraft(key: number, field: Field, value: string) {
     setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, [field]: value } : d)));
+  }
+
+  function stepDraft(draft: Draft, field: Field, direction: 1 | -1) {
+    const { step, min, max = Infinity } = STEPPERS[field];
+    const current = draft[field] === "" ? min : Number(draft[field]);
+    const next = Math.min(max, Math.max(min, Math.round((current + direction * step) * 100) / 100));
+    updateDraft(draft.key, field, String(next));
   }
 
   async function complete(draft: Draft) {
@@ -110,7 +126,12 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
   let working = 0;
 
   return (
-    <section className="rounded-card border border-border bg-surface-1 p-4 lg:p-6">
+    <section
+      className="rounded-card border border-border bg-surface-1 p-4 lg:p-6"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null);
+      }}
+    >
       <h2 className="text-lg font-semibold">{exercise.exerciseName}</h2>
 
       <div className={cn(grid, "mt-3 text-xs font-medium text-fg-muted")}>
@@ -173,6 +194,7 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
                     step={2.5}
                     value={draft.weight}
                     onChange={(e) => updateDraft(draft.key, "weight", e.target.value)}
+                    onFocus={() => setFocused({ key: draft.key, field: "weight" })}
                     className={cellInput}
                   />
                   <Input
@@ -182,6 +204,7 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
                     min={1}
                     value={draft.reps}
                     onChange={(e) => updateDraft(draft.key, "reps", e.target.value)}
+                    onFocus={() => setFocused({ key: draft.key, field: "reps" })}
                     className={cellInput}
                   />
                   <Input
@@ -192,6 +215,7 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
                     max={10}
                     value={draft.rir}
                     onChange={(e) => updateDraft(draft.key, "rir", e.target.value)}
+                    onFocus={() => setFocused({ key: draft.key, field: "rir" })}
                     className={cellInput}
                   />
                   <Button
@@ -206,6 +230,9 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
                 </>
               )}
             </div>
+            {draft && focused?.key === draft.key && (
+              <Stepper field={focused.field} onStep={(direction) => stepDraft(draft, focused.field, direction)} />
+            )}
             {rested !== null ? (
               <ActualRest seconds={rested} />
             ) : (
@@ -234,6 +261,29 @@ function SetLabel({ label, warmup }: { label: string; warmup: boolean }) {
     <span className="ml-1 rounded-full bg-surface-3 px-2 text-xs font-medium text-fg-secondary">W</span>
   ) : (
     <span className="pl-2 font-mono text-fg-secondary tabular-nums">{label}</span>
+  );
+}
+
+function Stepper({ field, onStep }: { field: Field; onStep: (direction: 1 | -1) => void }) {
+  const { label, step } = STEPPERS[field];
+  return (
+    <div className="mt-1 flex items-center gap-2 lg:hidden">
+      <span className="flex-1 pl-2 text-sm text-fg-secondary">{label}</span>
+      {([-1, 1] as const).map((direction) => (
+        <Button
+          key={direction}
+          type="button"
+          variant="secondary"
+          className="w-24 font-mono tabular-nums"
+          aria-label={`${direction < 0 ? "Decrease" : "Increase"} ${label.toLowerCase()} by ${step}`}
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => onStep(direction)}
+        >
+          {direction < 0 ? <Minus strokeWidth={1.75} /> : <Plus strokeWidth={1.75} />}
+          {step}
+        </Button>
+      ))}
+    </div>
   );
 }
 
