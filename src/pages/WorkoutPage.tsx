@@ -1,16 +1,45 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import AddExercise from "@/components/add-exercise";
 import ElapsedTime from "@/components/elapsed-time";
 import ErrorMessage from "@/components/error-message";
 import ExerciseCard from "@/components/exercise-card";
+import RestTimer from "@/components/rest-timer";
 import { Button } from "@/components/ui/button";
-import { api, ApiError, type Session } from "@/lib/api";
+import { api, ApiError, type Session, type WorkoutSet } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+type Rest = { endsAt: number; total: number };
 
 export default function WorkoutPage() {
   const [session, setSession] = useState<Session | null>(null);
+  const [finished, setFinished] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rest, setRest] = useState<Rest | null>(null);
+
+  const previousSets = useMemo(() => {
+    const byExercise = new Map<string, WorkoutSet[]>();
+    for (const s of finished) {
+      for (const e of s.exercises) {
+        if (!byExercise.has(e.exerciseId) && e.sets.length > 0) byExercise.set(e.exerciseId, e.sets);
+      }
+    }
+    return byExercise;
+  }, [finished]);
+
+  function startRest(seconds: number) {
+    setRest(seconds > 0 ? { endsAt: Date.now() + seconds * 1000, total: seconds } : null);
+  }
+  const endRest = useCallback(() => setRest(null), []);
+
+  function adjustRest(seconds: number) {
+    setRest((r) => {
+      if (!r) return r;
+      const endsAt = r.endsAt + seconds * 1000;
+      return { endsAt, total: Math.max(r.total, Math.ceil((endsAt - Date.now()) / 1000)) };
+    });
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -18,6 +47,7 @@ export default function WorkoutPage() {
     try {
       const sessions = await api<Session[]>("/api/sessions");
       setSession(sessions.find((s) => s.endTime === null) ?? null);
+      setFinished(sessions.filter((s) => s.endTime !== null));
     } catch {
       setError("Couldn't load your workout.");
     } finally {
@@ -53,12 +83,14 @@ export default function WorkoutPage() {
   const finish = () =>
     run(async () => {
       if (!session) return;
-      await api<Session>(`/api/sessions/${session.id}/close`, { method: "POST" });
+      const closed = await api<Session>(`/api/sessions/${session.id}/close`, { method: "POST" });
+      setFinished((f) => [closed, ...f]);
       setSession(null);
+      setRest(null);
     }, "Couldn't finish the workout.");
 
   return (
-    <main className="mx-auto max-w-[1200px] space-y-3 p-4 lg:space-y-4 lg:p-8">
+    <main className={cn("mx-auto max-w-[1200px] space-y-3 p-4 lg:space-y-4 lg:p-8", rest && "pb-24 lg:pb-8")}>
       <div className="flex items-baseline justify-between">
         <h1 className="text-2xl font-semibold">Workout</h1>
         {session && <ElapsedTime key={session.id} seconds={session.durationSeconds} />}
@@ -69,15 +101,25 @@ export default function WorkoutPage() {
       {loading ? (
         <div className="h-32 animate-pulse rounded-card bg-surface-2 motion-reduce:animate-none" />
       ) : session ? (
-        <>
-          {session.exercises.map((exercise) => (
-            <ExerciseCard key={exercise.id} sessionId={session.id} exercise={exercise} onChange={setSession} />
-          ))}
-          <AddExercise sessionId={session.id} onAdded={setSession} />
-          <Button className="w-full" onClick={finish} disabled={busy}>
-            Finish workout
-          </Button>
-        </>
+        <div className="grid gap-3 lg:grid-cols-[1fr_320px] lg:items-start lg:gap-4">
+          <div className="space-y-3 lg:space-y-4">
+            {session.exercises.map((exercise) => (
+              <ExerciseCard
+                key={exercise.id}
+                sessionId={session.id}
+                exercise={exercise}
+                previous={previousSets.get(exercise.exerciseId)}
+                onChange={setSession}
+                onSetLogged={startRest}
+              />
+            ))}
+            <AddExercise sessionId={session.id} onAdded={setSession} />
+            <Button className="w-full" onClick={finish} disabled={busy}>
+              Finish workout
+            </Button>
+          </div>
+          {rest && <RestTimer endsAt={rest.endsAt} total={rest.total} onAdjust={adjustRest} onDone={endRest} />}
+        </div>
       ) : (
         <div className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface-1 p-4 lg:p-6">
           <p className="text-fg-secondary">No workout in progress.</p>

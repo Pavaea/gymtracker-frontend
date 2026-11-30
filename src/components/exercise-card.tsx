@@ -1,25 +1,47 @@
-import { useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Check, Plus } from "lucide-react";
 import ErrorMessage from "@/components/error-message";
-import SetTable from "@/components/set-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api, type PerformedExercise, type Session } from "@/lib/api";
+import { api, type PerformedExercise, type Session, type WorkoutSet } from "@/lib/api";
+import { formatWeight } from "@/lib/format";
+import { formatRest, getRestSeconds, REST_OPTIONS, saveRestSeconds } from "@/lib/rest-times";
+import { cn } from "@/lib/utils";
 
 type Props = {
   sessionId: string;
   exercise: PerformedExercise;
+  previous?: WorkoutSet[];
   onChange: (session: Session) => void;
+  onSetLogged: (restSeconds: number) => void;
 };
 
-const numberInput = "h-11 px-2 text-center font-mono text-lg tabular-nums placeholder:font-sans placeholder:text-sm";
+type Draft = { key: number; weight: string; reps: string; rir: string };
 
-export default function ExerciseCard({ sessionId, exercise, onChange }: Props) {
-  const last = exercise.sets.at(-1);
-  const [weight, setWeight] = useState(last ? String(last.weight) : "");
-  const [reps, setReps] = useState(last ? String(last.reps) : "");
-  const [rir, setRir] = useState(last?.rir != null ? String(last.rir) : "");
-  const [confirmId, setConfirmId] = useState<string | null>(null);
+let nextKey = 0;
+
+function draftFrom(values?: { weight: number | string; reps: number | string; rir: number | string | null }): Draft {
+  return {
+    key: nextKey++,
+    weight: values ? String(values.weight) : "",
+    reps: values ? String(values.reps) : "",
+    rir: values?.rir != null ? String(values.rir) : "",
+  };
+}
+
+function initialDrafts(saved: WorkoutSet[], previous: WorkoutSet[] = []) {
+  if (saved.length === 0 && previous.length === 0) return [draftFrom()];
+  return previous.slice(saved.length).map(draftFrom);
+}
+
+const grid = "grid grid-cols-[28px_1fr_64px_52px_48px_44px] items-center gap-1.5";
+const cellInput =
+  "h-11 px-1 text-center font-mono tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
+
+export default function ExerciseCard({ sessionId, exercise, previous, onChange, onSetLogged }: Props) {
+  const saved = exercise.sets;
+  const [drafts, setDrafts] = useState(() => initialDrafts(saved, previous));
+  const [restSeconds, setRestSeconds] = useState(() => getRestSeconds(exercise.exerciseId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,101 +52,145 @@ export default function ExerciseCard({ sessionId, exercise, onChange }: Props) {
     setError(null);
     try {
       onChange(await request());
+      return true;
     } catch {
       setError(failure);
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  function addSet(e: FormEvent) {
-    e.preventDefault();
-    send(
+  function updateDraft(key: number, field: "weight" | "reps" | "rir", value: string) {
+    setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, [field]: value } : d)));
+  }
+
+  async function complete(draft: Draft) {
+    const weight = Number(draft.weight);
+    const reps = Number(draft.reps);
+    if (draft.weight === "" || draft.reps === "" || weight < 0 || reps < 1) {
+      setError("Enter weight and reps first.");
+      return;
+    }
+    const ok = await send(
       () =>
         api<Session>(setsPath, {
           method: "POST",
-          body: JSON.stringify({
-            weight: Number(weight),
-            reps: Number(reps),
-            rir: rir === "" ? null : Number(rir),
-          }),
+          body: JSON.stringify({ weight, reps, rir: draft.rir === "" ? null : Number(draft.rir) }),
         }),
       "Couldn't save the set.",
     );
+    if (!ok) return;
+    setDrafts((ds) => ds.filter((d) => d.key !== draft.key));
+    onSetLogged(restSeconds);
   }
 
-  function deleteSet(setId: string) {
-    setConfirmId(null);
-    send(() => api<Session>(`${setsPath}/${setId}`, { method: "DELETE" }), "Couldn't delete the set.");
+  async function undo(set: WorkoutSet) {
+    const ok = await send(() => api<Session>(`${setsPath}/${set.id}`, { method: "DELETE" }), "Couldn't undo the set.");
+    if (ok) setDrafts((ds) => [draftFrom(set), ...ds]);
+  }
+
+  function addRow() {
+    setDrafts((ds) => [...ds, draftFrom(ds.at(-1) ?? saved.at(-1))]);
+  }
+
+  function changeRest(seconds: number) {
+    setRestSeconds(seconds);
+    saveRestSeconds(exercise.exerciseId, seconds);
   }
 
   return (
     <section className="rounded-card border border-border bg-surface-1 p-4 lg:p-6">
       <h2 className="text-lg font-semibold">{exercise.exerciseName}</h2>
 
-      {exercise.sets.length > 0 && (
-        <SetTable
-          sets={exercise.sets}
-          action={(set) =>
-            confirmId === set.id ? (
-              <Button variant="destructive" onClick={() => deleteSet(set.id)} disabled={busy}>
-                Delete?
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Delete set ${set.setNumber}`}
-                onClick={() => setConfirmId(set.id)}
-              >
-                <Trash2 strokeWidth={1.75} />
-              </Button>
-            )
-          }
-        />
-      )}
+      <div className={cn(grid, "mt-3 text-xs font-medium text-fg-muted")}>
+        <span>Set</span>
+        <span>Previous</span>
+        <span className="text-center">kg</span>
+        <span className="text-center">Reps</span>
+        <span className="text-center">RIR</span>
+        <Check className="mx-auto size-4" strokeWidth={1.75} aria-label="Done" />
+      </div>
 
-      <form onSubmit={addSet} className="mt-3 grid grid-cols-[1fr_1fr_1fr_auto] gap-2">
-        <Input
-          aria-label="Weight in kg"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step={2.5}
-          placeholder="kg"
-          value={weight}
-          onChange={(e) => setWeight(e.target.value)}
-          className={numberInput}
-          required
-        />
-        <Input
-          aria-label="Reps"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
-          placeholder="Reps"
-          value={reps}
-          onChange={(e) => setReps(e.target.value)}
-          className={numberInput}
-          required
-        />
-        <Input
-          aria-label="RIR"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={10}
-          step={1}
-          placeholder="RIR"
-          value={rir}
-          onChange={(e) => setRir(e.target.value)}
-          className={numberInput}
-        />
-        <Button type="submit" variant="secondary" disabled={busy}>
-          Add set
-        </Button>
-      </form>
+      {Array.from({ length: saved.length + drafts.length }, (_, i) => {
+        const set = saved[i];
+        const draft = drafts[i - saved.length];
+        const prev = previous?.[i];
+        return (
+          <div key={set ? set.id : `draft-${draft.key}`}>
+            <div className={cn(grid, "mt-1 rounded-control py-0.5", set && "bg-surface-2")}>
+              <span className="pl-1 font-mono text-fg-secondary tabular-nums">{i + 1}</span>
+              <span className="truncate font-mono text-xs text-fg-muted tabular-nums lg:text-sm">
+                {prev ? `${formatWeight(prev.weight)}×${prev.reps}` : "–"}
+              </span>
+              {set ? (
+                <>
+                  <span className="text-center font-mono tabular-nums">{formatWeight(set.weight)}</span>
+                  <span className="text-center font-mono tabular-nums">{set.reps}</span>
+                  <span className="text-center font-mono tabular-nums">{set.rir ?? "–"}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-success hover:text-success"
+                    aria-label={`Undo set ${i + 1}`}
+                    onClick={() => undo(set)}
+                    disabled={busy}
+                  >
+                    <Check strokeWidth={2.5} />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Input
+                    aria-label={`Set ${i + 1} weight in kg`}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={2.5}
+                    value={draft.weight}
+                    onChange={(e) => updateDraft(draft.key, "weight", e.target.value)}
+                    className={cellInput}
+                  />
+                  <Input
+                    aria-label={`Set ${i + 1} reps`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={draft.reps}
+                    onChange={(e) => updateDraft(draft.key, "reps", e.target.value)}
+                    className={cellInput}
+                  />
+                  <Input
+                    aria-label={`Set ${i + 1} RIR`}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={10}
+                    value={draft.rir}
+                    onChange={(e) => updateDraft(draft.key, "rir", e.target.value)}
+                    className={cellInput}
+                  />
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    aria-label={`Complete set ${i + 1}`}
+                    onClick={() => complete(draft)}
+                    disabled={busy}
+                  >
+                    <Check strokeWidth={1.75} />
+                  </Button>
+                </>
+              )}
+            </div>
+            <RestDivider seconds={restSeconds} onChange={changeRest} label={`Rest time for ${exercise.exerciseName}`} />
+          </div>
+        );
+      })}
+
+      <Button variant="secondary" className="w-full" onClick={addRow}>
+        <Plus strokeWidth={1.75} />
+        Add set
+      </Button>
 
       {error && (
         <div className="mt-3">
@@ -132,5 +198,35 @@ export default function ExerciseCard({ sessionId, exercise, onChange }: Props) {
         </div>
       )}
     </section>
+  );
+}
+
+type RestDividerProps = {
+  seconds: number;
+  onChange: (seconds: number) => void;
+  label: string;
+};
+
+function RestDivider({ seconds, onChange, label }: RestDividerProps) {
+  return (
+    <div className="flex h-8 items-center gap-2">
+      <span className="h-px flex-1 bg-border" />
+      <label className="relative flex h-8 items-center rounded-full px-3 font-mono text-xs text-fg-muted tabular-nums focus-within:ring-2 focus-within:ring-gold hover:text-fg-secondary">
+        {formatRest(seconds)}
+        <select
+          aria-label={label}
+          value={seconds}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="absolute inset-0 cursor-pointer opacity-0"
+        >
+          {REST_OPTIONS.map((s) => (
+            <option key={s} value={s}>
+              {s === 0 ? "No rest timer" : `${formatRest(s)} rest`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="h-px flex-1 bg-border" />
+    </div>
   );
 }
