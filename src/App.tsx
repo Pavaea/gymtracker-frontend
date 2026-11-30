@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import AppLayout from "@/components/app-layout";
 import RequireAuth from "@/components/require-auth";
 import HistoryPage from "@/pages/HistoryPage";
 import LoginPage from "@/pages/LoginPage";
@@ -12,10 +13,12 @@ function App() {
           <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route element={<RequireAuth />}>
-                    <Route path="/workout" element={<WorkoutPage />} />
-                    <Route path="/history" element={<HistoryPage />} />
-                    <Route path="/history/:id" element={<SessionDetailPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route element={<AppLayout />}>
+                        <Route path="/workout" element={<WorkoutPage />} />
+                        <Route path="/history" element={<HistoryPage />} />
+                        <Route path="/history/:id" element={<SessionDetailPage />} />
+                        <Route path="/profile" element={<ProfilePage />} />
+                    </Route>
                 </Route>
                 <Route path="*" element={<Navigate to="/workout" replace />} />
           </Routes>
