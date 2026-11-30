@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
 import ErrorMessage from "@/components/error-message";
+import SetTable from "@/components/set-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type PerformedExercise, type Session } from "@/lib/api";
@@ -62,43 +63,25 @@ export default function ExerciseCard({ sessionId, exercise, onChange }: Props) {
       <h2 className="text-lg font-semibold">{exercise.exerciseName}</h2>
 
       {exercise.sets.length > 0 && (
-        <table className="mt-3 w-full text-left">
-          <thead className="text-xs text-fg-muted">
-            <tr>
-              <th className="py-1 font-medium">Set</th>
-              <th className="py-1 font-medium">kg</th>
-              <th className="py-1 font-medium">Reps</th>
-              <th className="py-1 font-medium">RIR</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody className="font-mono tabular-nums">
-            {exercise.sets.map((set) => (
-              <tr key={set.id} className="h-11">
-                <td className="text-fg-secondary">{set.setNumber}</td>
-                <td>{set.weight}</td>
-                <td>{set.reps}</td>
-                <td>{set.rir ?? "–"}</td>
-                <td className="text-right font-sans">
-                  {confirmId === set.id ? (
-                    <Button variant="destructive" onClick={() => deleteSet(set.id)} disabled={busy}>
-                      Delete?
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Delete set ${set.setNumber}`}
-                      onClick={() => setConfirmId(set.id)}
-                    >
-                      <Trash2 strokeWidth={1.75} />
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SetTable
+          sets={exercise.sets}
+          action={(set) =>
+            confirmId === set.id ? (
+              <Button variant="destructive" onClick={() => deleteSet(set.id)} disabled={busy}>
+                Delete?
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Delete set ${set.setNumber}`}
+                onClick={() => setConfirmId(set.id)}
+              >
+                <Trash2 strokeWidth={1.75} />
+              </Button>
+            )
+          }
+        />
       )}
 
       <form onSubmit={addSet} className="mt-3 grid grid-cols-[1fr_1fr_1fr_auto] gap-2">

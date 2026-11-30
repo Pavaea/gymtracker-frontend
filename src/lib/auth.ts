@@ -32,3 +32,8 @@ export function getToken(): string | null {
   }
   return token;
 }
+
+export function getUsername(): string | null {
+  const token = getToken();
+  return token ? jwtDecode<Claims>(token).sub : null;
+}
