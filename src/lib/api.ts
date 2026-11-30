@@ -36,6 +36,28 @@ export type Exercise = {
   secondaryMuscles: string[];
 };
 
+export type PersonalRecord = {
+  exerciseId: string;
+  exerciseName: string;
+  bestE1rm: { value: number; weight: number; reps: number; date: string } | null;
+  heaviest: { weight: number; reps: number; date: string };
+};
+
+export type E1rmPoint = {
+  date: string;
+  sessionId: string;
+  e1rm: number;
+  weight: number;
+  reps: number;
+};
+
+export type WeeklyStats = {
+  weekStart: string;
+  totalVolume: number;
+  workSets: number;
+  setsPerMuscle: Record<string, number>;
+};
+
 export class ApiError extends Error {
   status: number;
 

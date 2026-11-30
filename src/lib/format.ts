@@ -20,3 +20,12 @@ export function formatDuration(seconds: number) {
 export function formatWeight(kg: number) {
   return Number(kg.toFixed(1)).toLocaleString("en-GB");
 }
+
+export function formatDay(date: string) {
+  return dayMonth.format(new Date(`${date}T00:00`));
+}
+
+export function formatMuscle(muscle: string) {
+  const words = muscle.toLowerCase().replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

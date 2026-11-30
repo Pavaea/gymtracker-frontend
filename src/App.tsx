@@ -5,6 +5,7 @@ import HistoryPage from "@/pages/HistoryPage";
 import LoginPage from "@/pages/LoginPage";
 import PlateCalculatorPage from "@/pages/PlateCalculatorPage";
 import ProfilePage from "@/pages/ProfilePage";
+import ProgressPage from "@/pages/ProgressPage";
 import SessionDetailPage from "@/pages/SessionDetailPage";
 import WorkoutPage from "@/pages/WorkoutPage";
 
@@ -18,6 +19,7 @@ function App() {
                         <Route path="/workout" element={<WorkoutPage />} />
                         <Route path="/history" element={<HistoryPage />} />
                         <Route path="/history/:id" element={<SessionDetailPage />} />
+                        <Route path="/progress" element={<ProgressPage />} />
                         <Route path="/profile" element={<ProfilePage />} />
                         <Route path="/plates" element={<PlateCalculatorPage />} />
                     </Route>
