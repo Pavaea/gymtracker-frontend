@@ -8,6 +8,7 @@ export type WorkoutSet = {
   rir: number | null;
   warmup: boolean;
   loggedAt: string | null;
+  personalRecord: boolean;
 };
 
 export type PerformedExercise = {
