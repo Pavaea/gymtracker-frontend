@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,6 +93,13 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}
         </Button>
+
+        <p className="text-center text-sm text-fg-secondary">
+          No account yet?{" "}
+          <Link to="/signup" className="rounded-sm text-fg underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-gold">
+            Create one
+          </Link>
+        </p>
       </form>
     </main>
   );
