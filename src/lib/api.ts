@@ -1,0 +1,61 @@
+import { clearToken, getToken } from "@/lib/auth";
+
+export type WorkoutSet = {
+  id: string;
+  setNumber: number;
+  weight: number;
+  reps: number;
+  rir: number | null;
+};
+
+export type PerformedExercise = {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  orderInSession: number;
+  volume: number;
+  sets: WorkoutSet[];
+};
+
+export type Session = {
+  id: string;
+  startTime: string;
+  endTime: string | null;
+  durationSeconds: number;
+  totalVolume: number;
+  exercises: PerformedExercise[];
+};
+
+export type Exercise = {
+  id: string;
+  name: string;
+  category: string;
+  muscleGroup: string;
+};
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number) {
+    super(`Request failed (${status})`);
+    this.status = status;
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+      ...init.headers,
+    },
+  });
+
+  if (res.status === 401) {
+    clearToken();
+    window.location.assign(`${import.meta.env.BASE_URL}login`);
+  }
+  if (!res.ok) throw new ApiError(res.status);
+  return res.json() as Promise<T>;
+}
