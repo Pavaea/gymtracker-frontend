@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Timer } from "lucide-react";
 import ErrorMessage from "@/components/error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type PerformedExercise, type Session, type WorkoutSet } from "@/lib/api";
 import { formatWeight } from "@/lib/format";
-import { formatRest, REST_OPTIONS } from "@/lib/rest-times";
+import { formatClock, formatRest, REST_OPTIONS } from "@/lib/rest-times";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -128,6 +128,7 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
         const prev = previous?.[i];
         const warmup = set ? set.warmup : draft.warmup;
         const label = warmup ? "W" : String(++working);
+        const rested = restBetween(set, saved[i + 1]);
         return (
           <div key={set ? set.id : `draft-${draft.key}`}>
             <div className={cn(grid, "mt-1 rounded-control py-0.5", set && "bg-surface-2", warmup && "text-fg-secondary")}>
@@ -205,7 +206,11 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
                 </>
               )}
             </div>
-            <RestDivider seconds={restSeconds} onChange={onRestChange} label={`Rest time for ${exercise.exerciseName}`} />
+            {rested !== null ? (
+              <ActualRest seconds={rested} />
+            ) : (
+              <RestDivider seconds={restSeconds} onChange={onRestChange} label={`Rest time for ${exercise.exerciseName}`} />
+            )}
           </div>
         );
       })}
@@ -229,6 +234,25 @@ function SetLabel({ label, warmup }: { label: string; warmup: boolean }) {
     <span className="ml-1 rounded-full bg-surface-3 px-2 text-xs font-medium text-fg-secondary">W</span>
   ) : (
     <span className="pl-2 font-mono text-fg-secondary tabular-nums">{label}</span>
+  );
+}
+
+function restBetween(set?: WorkoutSet, next?: WorkoutSet) {
+  if (!set?.loggedAt || !next?.loggedAt) return null;
+  return Math.max(0, Math.round((Date.parse(next.loggedAt) - Date.parse(set.loggedAt)) / 1000));
+}
+
+function ActualRest({ seconds }: { seconds: number }) {
+  return (
+    <div className="flex h-8 items-center gap-2">
+      <span className="h-px flex-1 bg-border" />
+      <span className="flex items-center gap-1 px-3 font-mono text-xs text-fg-secondary tabular-nums">
+        <Timer className="size-3.5" strokeWidth={1.75} aria-hidden />
+        <span className="sr-only">Rested </span>
+        {formatClock(seconds)}
+      </span>
+      <span className="h-px flex-1 bg-border" />
+    </div>
   );
 }
 

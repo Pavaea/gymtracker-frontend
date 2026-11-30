@@ -7,6 +7,7 @@ export type WorkoutSet = {
   reps: number;
   rir: number | null;
   warmup: boolean;
+  loggedAt: string | null;
 };
 
 export type PerformedExercise = {
