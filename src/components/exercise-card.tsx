@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Minus, Plus, Timer } from "lucide-react";
 import ErrorMessage from "@/components/error-message";
+import PrBadge from "@/components/pr-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type PerformedExercise, type Session, type WorkoutSet } from "@/lib/api";
@@ -165,9 +166,15 @@ export default function ExerciseCard({ sessionId, exercise, previous, restSecond
                   <SetLabel label={label} warmup={warmup} />
                 </button>
               )}
-              <span className="truncate font-mono text-xs text-fg-muted tabular-nums lg:text-sm">
-                {prev ? `${formatWeight(prev.weight)}×${prev.reps}` : "–"}
-              </span>
+              {set?.personalRecord ? (
+                <span>
+                  <PrBadge />
+                </span>
+              ) : (
+                <span className="truncate font-mono text-xs text-fg-muted tabular-nums lg:text-sm">
+                  {prev ? `${formatWeight(prev.weight)}×${prev.reps}` : "–"}
+                </span>
+              )}
               {set ? (
                 <>
                   <span className="text-center font-mono tabular-nums">{formatWeight(set.weight)}</span>
