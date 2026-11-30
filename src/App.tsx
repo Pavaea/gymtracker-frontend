@@ -3,6 +3,7 @@ import AppLayout from "@/components/app-layout";
 import RequireAuth from "@/components/require-auth";
 import HistoryPage from "@/pages/HistoryPage";
 import LoginPage from "@/pages/LoginPage";
+import PlateCalculatorPage from "@/pages/PlateCalculatorPage";
 import ProfilePage from "@/pages/ProfilePage";
 import SessionDetailPage from "@/pages/SessionDetailPage";
 import WorkoutPage from "@/pages/WorkoutPage";
@@ -18,6 +19,7 @@ function App() {
                         <Route path="/history" element={<HistoryPage />} />
                         <Route path="/history/:id" element={<SessionDetailPage />} />
                         <Route path="/profile" element={<ProfilePage />} />
+                        <Route path="/plates" element={<PlateCalculatorPage />} />
                     </Route>
                 </Route>
                 <Route path="*" element={<Navigate to="/workout" replace />} />

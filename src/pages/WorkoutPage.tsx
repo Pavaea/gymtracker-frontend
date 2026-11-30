@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Calculator } from "lucide-react";
 import AddExercise from "@/components/add-exercise";
 import ElapsedTime from "@/components/elapsed-time";
 import ErrorMessage from "@/components/error-message";
@@ -91,9 +93,16 @@ export default function WorkoutPage() {
 
   return (
     <main className={cn("mx-auto max-w-[1200px] space-y-3 p-4 lg:space-y-4 lg:p-8", rest && "pb-24 lg:pb-8")}>
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Workout</h1>
-        {session && <ElapsedTime key={session.id} seconds={session.durationSeconds} />}
+        <div className="flex items-center gap-2">
+          {session && <ElapsedTime key={session.id} seconds={session.durationSeconds} />}
+          <Button variant="ghost" size="icon" asChild>
+            <Link to="/plates" aria-label="Plate calculator">
+              <Calculator strokeWidth={1.75} />
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {error && <ErrorMessage message={error} onRetry={session || loading ? undefined : load} />}
