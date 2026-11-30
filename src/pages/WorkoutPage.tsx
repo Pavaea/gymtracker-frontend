@@ -71,7 +71,7 @@ export default function WorkoutPage() {
       ) : session ? (
         <>
           {session.exercises.map((exercise) => (
-            <ExerciseCard key={exercise.id} exercise={exercise} />
+            <ExerciseCard key={exercise.id} sessionId={session.id} exercise={exercise} onChange={setSession} />
           ))}
           <AddExercise sessionId={session.id} onAdded={setSession} />
           <Button className="w-full" onClick={finish} disabled={busy}>
