@@ -111,7 +111,7 @@ export default function WorkoutPage() {
         <div className="h-32 animate-pulse rounded-card bg-surface-2 motion-reduce:animate-none" />
       ) : session ? (
         <div className="grid gap-3 lg:grid-cols-[1fr_320px] lg:items-start lg:gap-4">
-          <div className="space-y-3 lg:space-y-4">
+          <div className="min-w-0 space-y-3 lg:space-y-4">
             {session.exercises.map((exercise) => (
               <ExerciseCard
                 key={exercise.id}
