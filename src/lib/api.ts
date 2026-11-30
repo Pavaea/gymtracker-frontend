@@ -29,8 +29,10 @@ export type Session = {
 export type Exercise = {
   id: string;
   name: string;
-  category: string;
-  muscleGroup: string;
+  equipment: string | null;
+  movementPattern: string | null;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
 };
 
 export class ApiError extends Error {
